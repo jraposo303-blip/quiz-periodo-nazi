@@ -1,0 +1,8 @@
+{
+  "name": "quiz-periodo-nazi",
+  "version": "1.0.0",
+  "description": "Quiz interactivo para aula — Período Nazi",
+  "dependencies": {
+    "@netlify/blobs": "^8.1.0"
+  }
+}

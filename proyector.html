@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proyector — Quiz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+:root {
+  --paper:    oklch(0.967 0.008 80);
+  --ink:      oklch(0.18  0.012 60);
+  --accent:   oklch(0.42  0.13  27);
+  --muted:    oklch(0.92  0.008 75);
+  --muted-fg: oklch(0.45  0.012 60);
+  --rule:     oklch(0.78  0.01  70);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: Inter, sans-serif;
+  font-size: 18px;
+  line-height: 1.5;
+}
+
+#app {
+  min-height: 100vh;
+  padding: 2.5rem 3rem;
+  position: relative;
+}
+
+/* ── QR corner ── */
+#qr-corner {
+  position: fixed;
+  bottom: 1.5rem;
+  right: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.5rem;
+  z-index: 100;
+}
+#qr-box {
+  background: white;
+  padding: 0.5rem;
+  border: 1px solid var(--rule);
+  border-radius: 0.25rem;
+}
+#qr-toggle {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  color: var(--muted-fg);
+  background: none;
+  border: none;
+  cursor: pointer;
+  letter-spacing: 0.05em;
+}
+#qr-toggle:hover { color: var(--ink); }
+
+/* ── Selector ── */
+#selector h1 {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 2.2rem;
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+}
+#selector .subtitle {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.75rem;
+  color: var(--muted-fg);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 2rem;
+}
+#lista-eventos {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.ev-item {
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--rule);
+  border-radius: 0.25rem;
+  transition: background 0.2s;
+}
+.ev-item.activo {
+  background: var(--muted);
+  border-color: var(--ink);
+}
+.ev-num {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.75rem;
+  color: var(--muted-fg);
+  min-width: 1.8rem;
+}
+.ev-fecha {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.75rem;
+  color: var(--muted-fg);
+  min-width: 11rem;
+}
+.ev-nombre {
+  flex: 1;
+  font-size: 0.95rem;
+}
+.btn-activar {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 0.35rem 0.9rem;
+  background: none;
+  border: 1px solid var(--rule);
+  border-radius: 0.25rem;
+  cursor: pointer;
+  color: var(--ink);
+  transition: border-color 0.15s, background 0.15s;
+}
+.btn-activar:hover { border-color: var(--ink); background: var(--muted); }
+.ev-item.activo .btn-activar {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* ── Vista evento ── */
+#vista-evento { display: none; }
+
+.kicker {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted-fg);
+  margin-bottom: 0.5rem;
+}
+.fecha-grande {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: clamp(3rem, 6vw, 5.5rem);
+  font-weight: 600;
+  line-height: 1;
+  margin-bottom: 0.5rem;
+}
+.nombre-evento {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: clamp(0.8rem, 1.4vw, 1rem);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted-fg);
+  margin-bottom: 1.5rem;
+}
+.pregunta {
+  font-size: 1.2rem;
+  font-weight: 500;
+  margin-bottom: 1.5rem;
+}
+
+/* ── Opciones proyector ── */
+.opciones-lista {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+.opcion-row {
+  border: 1px solid var(--rule);
+  border-radius: 0.25rem;
+  padding: 0.85rem 1rem;
+}
+.opcion-header {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  margin-bottom: 0.5rem;
+}
+.opcion-letra {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--muted-fg);
+}
+.opcion-texto { font-size: 0.95rem; line-height: 1.35; }
+.opcion-row.correcta-marcada {
+  border-color: var(--accent);
+  background: oklch(0.97 0.012 27);
+}
+.opcion-row.incorrecta-marcada { opacity: 0.45; }
+.opcion-row.correcta-marcada .opcion-letra { color: var(--accent); }
+
+/* ── Barras de votos ── */
+.votos-barra-wrap { margin-top: 0.4rem; }
+.barra-track {
+  height: 6px;
+  background: var(--muted);
+  border-radius: 3px;
+  overflow: hidden;
+  margin-bottom: 0.3rem;
+}
+.barra-fill {
+  height: 100%;
+  border-radius: 3px;
+  background: var(--ink);
+  transform-origin: left;
+  transform: scaleX(0);
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.barra-fill.correcta-fill { background: var(--accent); }
+.votos-names {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.65rem;
+  color: var(--muted-fg);
+  line-height: 1.4;
+}
+.votos-count {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  color: var(--muted-fg);
+}
+
+/* ── Contador ── */
+.contador {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.8rem;
+  color: var(--muted-fg);
+  margin-bottom: 1.5rem;
+  letter-spacing: 0.04em;
+}
+
+/* ── Botones ── */
+.acciones { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+.btn-accion {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 0.6rem 1.4rem;
+  border: 1px solid var(--ink);
+  border-radius: 0.25rem;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.btn-accion:hover:not(:disabled) { background: var(--ink); color: var(--paper); }
+.btn-accion:disabled { opacity: 0.35; cursor: default; }
+.btn-accion.primario {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--paper);
+}
+.btn-accion.primario:hover:not(:disabled) {
+  background: oklch(0.36 0.13 27);
+  border-color: oklch(0.36 0.13 27);
+}
+
+/* ── Revelación ── */
+.separador { border: none; border-top: 1px solid var(--rule); margin: 1.5rem 0; }
+
+.imagen-wrap {
+  margin: 1.5rem 0;
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 0.9s cubic-bezier(0.22,1,0.36,1), transform 0.9s cubic-bezier(0.22,1,0.36,1);
+}
+.imagen-wrap.visible { opacity: 1; transform: translateY(0); }
+.imagen-wrap img { max-height: 300px; border-radius: 0.25rem; border: 1px solid var(--rule); }
+
+.bullets {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 0.9s 0.15s cubic-bezier(0.22,1,0.36,1), transform 0.9s 0.15s cubic-bezier(0.22,1,0.36,1);
+}
+.bullets.visible { opacity: 1; transform: translateY(0); }
+.bullets li {
+  font-size: 0.95rem;
+  padding-left: 1.2rem;
+  position: relative;
+  line-height: 1.5;
+}
+.bullets li::before {
+  content: "—";
+  position: absolute;
+  left: 0;
+  color: var(--accent);
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.nombre-revelado {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: clamp(1.5rem, 3vw, 2.4rem);
+  font-style: italic;
+  color: var(--accent);
+  margin-bottom: 1rem;
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ── Selector ── -->
+  <section id="selector">
+    <h1>Quiz: Período Nazi</h1>
+    <p class="subtitle">Seleccioná un evento para activar</p>
+    <div id="lista-eventos"></div>
+  </section>
+
+  <!-- ── Vista evento activo ── -->
+  <section id="vista-evento">
+    <p class="kicker" id="ev-kicker">Evento 00</p>
+    <div class="fecha-grande" id="ev-fecha">—</div>
+    <div class="nombre-evento" id="ev-nombre">—</div>
+    <p class="pregunta">¿Qué ocurrió en este momento?</p>
+    <p class="contador" id="contador">0 alumnos respondieron</p>
+    <div class="opciones-lista" id="opciones-grid"></div>
+    <div class="acciones" id="acciones-evento"></div>
+
+    <!-- Revelación -->
+    <div id="revelacion" style="display:none">
+      <hr class="separador">
+      <div class="nombre-revelado" id="rev-nombre"></div>
+      <div class="imagen-wrap" id="img-wrap">
+        <img id="ev-img" src="" alt="">
+      </div>
+      <ul class="bullets" id="bullets-lista"></ul>
+      <div class="acciones" style="margin-top:1.5rem" id="acciones-revelacion"></div>
+    </div>
+  </section>
+
+  <!-- ── QR ── -->
+  <div id="qr-corner">
+    <div id="qr-box"><div id="qr-code"></div></div>
+    <button id="qr-toggle" onclick="toggleQR()">ocultar qr</button>
+  </div>
+</div>
+
+<script>
+const URL_BASE = "/api";
+const URL_ALUMNO = window.location.origin + "/alumno.html";
+
+let eventos = [];
+let estadoActual = null;
+let eventoActual = null;
+let qrVisible = true;
+let pollingTimer = null;
+
+// ── Init ──────────────────────────────────────────────────────────────────
+
+async function init() {
+  generarQR();
+  const [evs, est] = await Promise.all([fetchEventos(), fetchEstado()]);
+  eventos = evs;
+  estadoActual = est;
+  renderSelector();
+  if (est.evento_activo > 0) activarVista(est.evento_activo, false);
+  iniciarPolling();
+}
+
+// ── QR ───────────────────────────────────────────────────────────────────
+
+function generarQR() {
+  new QRCode(document.getElementById("qr-code"), {
+    text: URL_ALUMNO,
+    width: 100,
+    height: 100,
+    colorDark: "#000",
+    colorLight: "#fff"
+  });
+}
+
+function toggleQR() {
+  qrVisible = !qrVisible;
+  document.getElementById("qr-box").style.display = qrVisible ? "" : "none";
+  document.getElementById("qr-toggle").textContent = qrVisible ? "ocultar qr" : "mostrar qr";
+}
+
+// ── Fetch ─────────────────────────────────────────────────────────────────
+
+async function fetchEventos() {
+  const r = await fetch(URL_BASE + "?action=getEventos");
+  return r.json();
+}
+
+async function fetchEstado() {
+  const r = await fetch(URL_BASE + "?action=getEstado");
+  return r.json();
+}
+
+async function postAction(action, body = {}) {
+  const r = await fetch(URL_BASE + "?action=" + action, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body)
+  });
+  return r.json();
+}
+
+// ── Polling ───────────────────────────────────────────────────────────────
+
+function iniciarPolling() {
+  if (pollingTimer) clearInterval(pollingTimer);
+  pollingTimer = setInterval(async () => {
+    const est = await fetchEstado();
+    estadoActual = est;
+    actualizarConteos(est);
+    if (est.estado === "revelado" && document.getElementById("revelacion").style.display === "none") {
+      mostrarRevelacion();
+    }
+  }, 3000);
+}
+
+// ── Selector ──────────────────────────────────────────────────────────────
+
+function renderSelector() {
+  const lista = document.getElementById("lista-eventos");
+  lista.innerHTML = "";
+  eventos.forEach(ev => {
+    const activo = estadoActual && estadoActual.evento_activo === ev.id;
+    const div = document.createElement("div");
+    div.className = "ev-item" + (activo ? " activo" : "");
+    div.id = "ev-item-" + ev.id;
+    div.innerHTML = `
+      <span class="ev-num">${String(ev.id).padStart(2,"0")}</span>
+      <span class="ev-fecha">${ev.fecha}</span>
+      <span class="ev-nombre">${ev.nombre}</span>
+      <button class="btn-activar" onclick="seleccionarEvento(${ev.id})">
+        ${activo ? "activo" : "activar"}
+      </button>`;
+    lista.appendChild(div);
+  });
+}
+
+async function seleccionarEvento(id) {
+  await postAction("setEvento", { evento: id });
+  estadoActual = await fetchEstado();
+  renderSelector();
+  activarVista(id, true);
+}
+
+// ── Vista evento ──────────────────────────────────────────────────────────
+
+function activarVista(id, resetRevelacion) {
+  eventoActual = eventos.find(e => e.id === id);
+  if (!eventoActual) return;
+
+  document.getElementById("selector").style.display = "none";
+  const ve = document.getElementById("vista-evento");
+  ve.style.display = "block";
+
+  document.getElementById("ev-kicker").textContent = "Evento " + String(id).padStart(2,"0");
+  document.getElementById("ev-fecha").textContent = eventoActual.fecha;
+  document.getElementById("ev-nombre").textContent = eventoActual.nombre;
+
+  renderOpciones(estadoActual, false);
+  actualizarConteos(estadoActual);
+  renderAccionesEvento();
+
+  if (resetRevelacion || estadoActual.estado !== "revelado") {
+    document.getElementById("revelacion").style.display = "none";
+  } else {
+    mostrarRevelacion();
+  }
+}
+
+function renderOpciones(estado, revelado) {
+  const grid = document.getElementById("opciones-grid");
+  grid.innerHTML = "";
+  ["A","B","C","D"].forEach(letra => {
+    const div = document.createElement("div");
+    div.className = "opcion-row";
+    div.id = "opcion-" + letra;
+
+    if (revelado) {
+      div.classList.add(letra === eventoActual.correcta ? "correcta-marcada" : "incorrecta-marcada");
+    }
+
+    const count = estado ? estado.votos[letra].length : 0;
+    const names = estado ? estado.votos[letra].join(", ") : "";
+    const total = estado ? estado.total_alumnos : 0;
+    const pct = total > 0 ? count / total : 0;
+    const esCorrecta = revelado && letra === eventoActual.correcta;
+
+    div.innerHTML = `
+      <div class="opcion-header">
+        <span class="opcion-letra">${letra}</span>
+        <span class="opcion-texto">${eventoActual.opciones[letra]}</span>
+      </div>
+      <div class="votos-barra-wrap">
+        <div class="barra-track">
+          <div class="barra-fill${esCorrecta ? " correcta-fill" : ""}" id="barra-${letra}" style="transform:scaleX(${pct})"></div>
+        </div>
+        <span class="votos-count" id="count-${letra}">${count} voto${count !== 1 ? "s" : ""}</span>
+        <div class="votos-names" id="names-${letra}">${names}</div>
+      </div>`;
+    grid.appendChild(div);
+  });
+}
+
+function actualizarConteos(estado) {
+  if (!estado || !eventoActual) return;
+  const total = estado.total_alumnos;
+  document.getElementById("contador").textContent =
+    total + " alumno" + (total !== 1 ? "s" : "") + " respondieron";
+
+  ["A","B","C","D"].forEach(letra => {
+    const count = estado.votos[letra].length;
+    const pct = total > 0 ? count / total : 0;
+
+    const countEl = document.getElementById("count-" + letra);
+    const namesEl = document.getElementById("names-" + letra);
+    const barraEl = document.getElementById("barra-" + letra);
+
+    if (countEl) countEl.textContent = count + " voto" + (count !== 1 ? "s" : "");
+    if (namesEl) namesEl.textContent = estado.votos[letra].join(", ");
+    if (barraEl) barraEl.style.transform = "scaleX(" + pct + ")";
+  });
+
+  const btn = document.getElementById("btn-revelar");
+  if (btn) btn.disabled = total === 0;
+}
+
+function renderAccionesEvento() {
+  const div = document.getElementById("acciones-evento");
+  const hayVotos = estadoActual && estadoActual.total_alumnos > 0;
+  div.innerHTML = `
+    <button class="btn-accion primario" id="btn-revelar"
+      onclick="revelar()" ${hayVotos ? "" : "disabled"}>
+      Revelar respuesta
+    </button>
+    <button class="btn-accion" onclick="volverSelector()">
+      Volver al selector
+    </button>`;
+}
+
+// ── Revelación ────────────────────────────────────────────────────────────
+
+async function revelar() {
+  await postAction("revelar");
+  estadoActual = await fetchEstado();
+  mostrarRevelacion();
+}
+
+function mostrarRevelacion() {
+  const rev = document.getElementById("revelacion");
+  if (rev.style.display === "block") return;
+
+  renderOpciones(estadoActual, true);
+
+  document.getElementById("rev-nombre").textContent = eventoActual.nombre;
+
+  const imgWrap = document.getElementById("img-wrap");
+  const img = document.getElementById("ev-img");
+  const src = "images/evento_" + String(eventoActual.id).padStart(2,"0") + ".jpg";
+  img.onload = () => { imgWrap.classList.add("visible"); };
+  img.onerror = () => { imgWrap.style.display = "none"; };
+  img.src = src;
+
+  const ul = document.getElementById("bullets-lista");
+  ul.innerHTML = "";
+  eventoActual.bullets.forEach(b => {
+    const li = document.createElement("li");
+    li.textContent = b;
+    ul.appendChild(li);
+  });
+
+  rev.style.display = "block";
+  requestAnimationFrame(() => requestAnimationFrame(() => ul.classList.add("visible")));
+
+  const accRev = document.getElementById("acciones-revelacion");
+  const nextId = eventoActual.id < 13 ? eventoActual.id + 1 : null;
+  accRev.innerHTML = `
+    ${nextId ? `<button class="btn-accion primario" onclick="seleccionarEvento(${nextId})">Siguiente evento</button>` : ""}
+    <button class="btn-accion" onclick="volverSelector()">Volver al selector</button>`;
+
+  document.getElementById("acciones-evento").innerHTML = "";
+}
+
+// ── Navegación ────────────────────────────────────────────────────────────
+
+function volverSelector() {
+  document.getElementById("selector").style.display = "block";
+  document.getElementById("vista-evento").style.display = "none";
+  document.getElementById("revelacion").style.display = "none";
+  document.getElementById("img-wrap").classList.remove("visible");
+  document.getElementById("bullets-lista").classList.remove("visible");
+  eventoActual = null;
+  renderSelector();
+}
+
+init();
+</script>
+</body>
+</html>

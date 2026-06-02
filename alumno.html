@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Quiz — Alumno</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --paper:    oklch(0.967 0.008 80);
+  --ink:      oklch(0.18  0.012 60);
+  --accent:   oklch(0.42  0.13  27);
+  --muted:    oklch(0.92  0.008 75);
+  --muted-fg: oklch(0.45  0.012 60);
+  --rule:     oklch(0.78  0.01  70);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  min-height: 100%;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: Inter, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+#app {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  padding: 2rem 1.25rem;
+  max-width: 480px;
+  margin: 0 auto;
+}
+
+.kicker {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.65rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted-fg);
+  margin-bottom: 0.4rem;
+}
+.fecha {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 2.4rem;
+  font-weight: 600;
+  line-height: 1.1;
+  margin-bottom: 0.3rem;
+}
+.nombre-ev {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted-fg);
+  margin-bottom: 1.5rem;
+}
+.pregunta {
+  font-size: 1rem;
+  font-weight: 500;
+  margin-bottom: 1.25rem;
+}
+
+/* ── Pantalla: Nombre ── */
+#pantalla-nombre { display: flex; flex-direction: column; gap: 1rem; }
+#pantalla-nombre h1 {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 2rem;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+#pantalla-nombre p {
+  color: var(--muted-fg);
+  font-size: 0.9rem;
+  margin-bottom: 0.5rem;
+}
+#input-nombre {
+  width: 100%;
+  padding: 0.85rem 1rem;
+  font-size: 1rem;
+  font-family: Inter, sans-serif;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 0.25rem;
+  color: var(--ink);
+  outline: none;
+  transition: border-color 0.15s;
+}
+#input-nombre:focus { border-color: var(--ink); }
+#btn-entrar {
+  width: 100%;
+  padding: 1rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: var(--ink);
+  color: var(--paper);
+  border: none;
+  border-radius: 0.25rem;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+#btn-entrar:hover { opacity: 0.85; }
+
+/* ── Pantalla: Espera ── */
+#pantalla-espera { display: none; }
+.espera-msg {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  color: var(--muted-fg);
+  text-transform: uppercase;
+  margin-bottom: 2rem;
+}
+.dot-pulse {
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--muted-fg);
+  margin-left: 0.3rem;
+  vertical-align: middle;
+  animation: pulse 1.4s infinite;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 1; }
+}
+.espera-card {
+  border: 1px solid var(--rule);
+  border-radius: 0.25rem;
+  padding: 1.25rem;
+}
+
+/* ── Pantalla: Votar ── */
+#pantalla-votar { display: none; }
+.opciones-alumno {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.btn-opcion {
+  width: 100%;
+  min-height: 52px;
+  padding: 0.9rem 1rem;
+  text-align: left;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 0.25rem;
+  cursor: pointer;
+  font-family: Inter, sans-serif;
+  font-size: 0.9rem;
+  color: var(--ink);
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  transition: border-color 0.15s, background 0.15s;
+  line-height: 1.35;
+}
+.btn-opcion:hover:not(:disabled) {
+  border-color: var(--ink);
+  background: var(--muted);
+}
+.btn-opcion:disabled { cursor: default; }
+.btn-opcion .letra {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.75rem;
+  color: var(--muted-fg);
+  padding-top: 0.1rem;
+  flex-shrink: 0;
+}
+.btn-opcion.correcta {
+  border-color: var(--accent);
+  background: oklch(0.97 0.012 27);
+}
+.btn-opcion.correcta .letra { color: var(--accent); }
+.btn-opcion.incorrecta { opacity: 0.4; }
+
+/* ── Pantalla: Resultado ── */
+#pantalla-resultado { display: none; }
+.resultado-badge {
+  display: inline-block;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.65rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 0.3rem 0.7rem;
+  border-radius: 0.25rem;
+  border: 1px solid;
+  margin-bottom: 1.5rem;
+}
+.badge-acierto {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: oklch(0.97 0.012 27);
+}
+.badge-error {
+  border-color: var(--rule);
+  color: var(--muted-fg);
+}
+.resultado-texto {
+  font-size: 0.95rem;
+  margin-bottom: 1.5rem;
+}
+.resultado-texto strong { color: var(--accent); }
+
+.bullets-alumno {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  margin-bottom: 1.5rem;
+}
+.bullets-alumno li {
+  font-size: 0.9rem;
+  padding-left: 1.1rem;
+  position: relative;
+  line-height: 1.5;
+}
+.bullets-alumno li::before {
+  content: "—";
+  position: absolute;
+  left: 0;
+  color: var(--accent);
+  font-family: 'JetBrains Mono', monospace;
+}
+.result-espera {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  color: var(--muted-fg);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* ── Animación ── */
+.fade-in {
+  opacity: 0;
+  transform: translateY(16px);
+  animation: fadeUp 0.9s cubic-bezier(0.22,1,0.36,1) forwards;
+}
+@keyframes fadeUp {
+  to { opacity: 1; transform: translateY(0); }
+}
+
+#nombre-chip {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.65rem;
+  color: var(--muted-fg);
+  letter-spacing: 0.06em;
+  margin-bottom: 2rem;
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ── Pantalla 1: Nombre ── -->
+  <section id="pantalla-nombre">
+    <h1>Quiz<br>Período Nazi</h1>
+    <p>Ingresá tu nombre para participar. Aparecerá en la pantalla del proyector.</p>
+    <input id="input-nombre" type="text" placeholder="Tu nombre" maxlength="40"
+      autocomplete="off" autocorrect="off" spellcheck="false"
+      onkeydown="if(event.key==='Enter') entrar()">
+    <button id="btn-entrar" onclick="entrar()">Entrar</button>
+  </section>
+
+  <!-- ── Pantalla 2: Espera ── -->
+  <section id="pantalla-espera">
+    <div id="nombre-chip"></div>
+    <p class="espera-msg" id="espera-msg">Esperando la siguiente pregunta <span class="dot-pulse"></span></p>
+    <div class="espera-card" id="espera-card" style="display:none">
+      <p class="kicker">Evento activo</p>
+      <div class="fecha" id="espera-fecha">—</div>
+      <div class="nombre-ev" id="espera-nombre">—</div>
+    </div>
+  </section>
+
+  <!-- ── Pantalla 3: Votar ── -->
+  <section id="pantalla-votar">
+    <div id="nombre-chip-votar"></div>
+    <p class="kicker" id="votar-kicker">Evento 00</p>
+    <div class="fecha" id="votar-fecha">—</div>
+    <div class="nombre-ev" id="votar-nombre">—</div>
+    <p class="pregunta">¿Qué ocurrió en este momento?</p>
+    <div class="opciones-alumno" id="opciones-alumno"></div>
+  </section>
+
+  <!-- ── Pantalla 4: Resultado ── -->
+  <section id="pantalla-resultado">
+    <div id="nombre-chip-res"></div>
+    <span class="resultado-badge" id="badge-res">—</span>
+    <p class="resultado-texto" id="res-texto"></p>
+    <ul class="bullets-alumno" id="res-bullets"></ul>
+    <p class="result-espera">Esperando la siguiente pregunta <span class="dot-pulse"></span></p>
+  </section>
+
+</div>
+
+<script>
+const URL_BASE = "/api";
+
+let nombre = localStorage.getItem("quiz_nombre") || "";
+let eventoVotado = Number(localStorage.getItem("quiz_evento_votado") || 0);
+let opcionVotada = localStorage.getItem("quiz_opcion_votada") || "";
+let eraCorrecta = localStorage.getItem("quiz_era_correcta") === "true";
+let eventos = [];
+let pollingTimer = null;
+let pantallaActual = "";
+
+// ── Init ──────────────────────────────────────────────────────────────────
+
+async function init() {
+  eventos = await fetchEventos();
+  if (nombre) {
+    mostrarPantalla("espera");
+    iniciarPolling();
+  } else {
+    mostrarPantalla("nombre");
+  }
+}
+
+// ── Fetch ─────────────────────────────────────────────────────────────────
+
+async function fetchEventos() {
+  try {
+    const r = await fetch(URL_BASE + "?action=getEventos");
+    return r.json();
+  } catch(e) { return []; }
+}
+
+async function fetchEstado() {
+  try {
+    const r = await fetch(URL_BASE + "?action=getEstado");
+    return r.json();
+  } catch(e) { return null; }
+}
+
+async function postVoto(evento, opcion) {
+  const r = await fetch(URL_BASE + "?action=votar", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ nombre, evento, opcion })
+  });
+  return r.json();
+}
+
+// ── Pantallas ─────────────────────────────────────────────────────────────
+
+function mostrarPantalla(p) {
+  pantallaActual = p;
+  document.getElementById("pantalla-nombre").style.display    = p === "nombre"    ? "" : "none";
+  document.getElementById("pantalla-espera").style.display    = p === "espera"    ? "" : "none";
+  document.getElementById("pantalla-votar").style.display     = p === "votar"     ? "" : "none";
+  document.getElementById("pantalla-resultado").style.display = p === "resultado" ? "" : "none";
+}
+
+// ── Nombre ────────────────────────────────────────────────────────────────
+
+function entrar() {
+  const val = document.getElementById("input-nombre").value.trim();
+  if (!val) return;
+  nombre = val;
+  localStorage.setItem("quiz_nombre", nombre);
+  mostrarPantalla("espera");
+  iniciarPolling();
+}
+
+function setNombreChips() {
+  ["nombre-chip","nombre-chip-votar","nombre-chip-res"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = nombre;
+  });
+}
+
+// ── Polling ───────────────────────────────────────────────────────────────
+
+function iniciarPolling() {
+  if (pollingTimer) clearInterval(pollingTimer);
+  evalEstado();
+  pollingTimer = setInterval(evalEstado, 3000);
+}
+
+async function evalEstado() {
+  setNombreChips();
+  const est = await fetchEstado();
+  if (!est) return;
+
+  const { evento_activo, estado } = est;
+
+  if (!evento_activo) {
+    mostrarPantalla("espera");
+    document.getElementById("espera-card").style.display = "none";
+    document.getElementById("espera-msg").innerHTML =
+      'Esperando la siguiente pregunta <span class="dot-pulse"></span>';
+    return;
+  }
+
+  const ev = eventos.find(e => e.id === evento_activo);
+  if (!ev) return;
+
+  // El alumno ya votó en este evento
+  if (eventoVotado === evento_activo) {
+    if (estado === "revelado") {
+      renderResultado(ev);
+    } else {
+      renderEsperaConEvento(ev, true);
+    }
+    return;
+  }
+
+  // Nuevo evento: limpiar estado de voto anterior
+  if (eventoVotado !== evento_activo) {
+    opcionVotada = "";
+    eraCorrecta = false;
+  }
+
+  if (estado === "esperando") {
+    renderVotar(ev);
+  } else {
+    renderEsperaConEvento(ev, false);
+  }
+}
+
+// ── Espera con evento ─────────────────────────────────────────────────────
+
+function renderEsperaConEvento(ev, yaVoto) {
+  mostrarPantalla("espera");
+  const card = document.getElementById("espera-card");
+  card.style.display = "";
+  document.getElementById("espera-fecha").textContent = ev.fecha;
+  document.getElementById("espera-nombre").textContent = ev.nombre;
+  const msg = document.getElementById("espera-msg");
+  msg.innerHTML = yaVoto
+    ? 'Ya respondiste. Esperando al docente <span class="dot-pulse"></span>'
+    : 'Esperando la siguiente pregunta <span class="dot-pulse"></span>';
+}
+
+// ── Votar ─────────────────────────────────────────────────────────────────
+
+function renderVotar(ev) {
+  if (pantallaActual === "votar") return;
+  mostrarPantalla("votar");
+
+  document.getElementById("votar-kicker").textContent = "Evento " + String(ev.id).padStart(2,"0");
+  document.getElementById("votar-fecha").textContent = ev.fecha;
+  document.getElementById("votar-nombre").textContent = ev.nombre;
+
+  const cont = document.getElementById("opciones-alumno");
+  cont.innerHTML = "";
+  ["A","B","C","D"].forEach((letra, i) => {
+    const btn = document.createElement("button");
+    btn.className = "btn-opcion fade-in";
+    btn.style.animationDelay = (i * 0.07) + "s";
+    btn.innerHTML = `<span class="letra">${letra}</span><span>${ev.opciones[letra]}</span>`;
+    btn.onclick = () => votar(ev, letra);
+    cont.appendChild(btn);
+  });
+}
+
+async function votar(ev, opcion) {
+  document.querySelectorAll(".btn-opcion").forEach(b => b.disabled = true);
+
+  const res = await postVoto(ev.id, opcion);
+  if (!res.ok) {
+    eventoVotado = ev.id;
+    localStorage.setItem("quiz_evento_votado", ev.id);
+    renderEsperaConEvento(ev, true);
+    return;
+  }
+
+  opcionVotada = opcion;
+  eraCorrecta = res.es_correcta;
+  eventoVotado = ev.id;
+  localStorage.setItem("quiz_evento_votado", ev.id);
+  localStorage.setItem("quiz_opcion_votada", opcion);
+  localStorage.setItem("quiz_era_correcta", res.es_correcta);
+
+  renderEsperaConEvento(ev, true);
+}
+
+// ── Resultado ─────────────────────────────────────────────────────────────
+
+function renderResultado(ev) {
+  if (pantallaActual === "resultado") return;
+  mostrarPantalla("resultado");
+
+  const badge = document.getElementById("badge-res");
+  const texto = document.getElementById("res-texto");
+
+  if (eraCorrecta) {
+    badge.className = "resultado-badge badge-acierto";
+    badge.textContent = "Correcto";
+    texto.innerHTML = `Elegiste <strong>${opcionVotada}</strong>. ¡Acertaste!`;
+  } else {
+    badge.className = "resultado-badge badge-error";
+    badge.textContent = "Incorrecto";
+    const correctaTexto = ev.opciones[ev.correcta];
+    texto.innerHTML = opcionVotada
+      ? `Elegiste <strong>${opcionVotada}</strong>. La respuesta correcta era <strong>${ev.correcta}</strong>: ${correctaTexto}`
+      : `No respondiste a tiempo. La respuesta correcta era <strong>${ev.correcta}</strong>: ${correctaTexto}`;
+  }
+
+  const ul = document.getElementById("res-bullets");
+  ul.innerHTML = "";
+  ev.bullets.forEach((b, i) => {
+    const li = document.createElement("li");
+    li.className = "fade-in";
+    li.style.animationDelay = (i * 0.1) + "s";
+    li.textContent = b;
+    ul.appendChild(li);
+  });
+}
+
+init();
+</script>
+</body>
+</html>
